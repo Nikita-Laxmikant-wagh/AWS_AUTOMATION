@@ -1,0 +1,454 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="space-y-6">
+    <section class="overflow-hidden rounded-[28px] border border-cyan-500/20 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/70 p-8 shadow-[0_25px_80px_-25px_rgba(34,211,238,0.4)]">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1 text-sm font-medium text-cyan-300">
+                    <i class="fa-solid fa-bucket"></i>
+                    S3 Storage Hub
+                </div>
+                <h3 class="mt-4 text-3xl font-semibold tracking-tight text-white">Manage buckets and files with a cleaner storage workspace</h3>
+                <p class="mt-3 text-sm leading-6 text-slate-400">Expand bucket groups, inspect objects, and trigger actions from compact overlays that keep the screen tidy.</p>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-4 backdrop-blur">
+                <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Active bucket</p>
+                <p id="selectedBucketBadge" class="mt-1 text-lg font-semibold text-cyan-300">No bucket selected</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid gap-4 lg:grid-cols-4">
+        <button type="button" id="openCreateModal" class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 text-left shadow-lg transition hover:border-cyan-400/40 hover:bg-slate-800/90">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Create Bucket</p>
+                <div class="rounded-xl bg-cyan-500/10 p-2 text-cyan-400"><i class="fa-solid fa-circle-plus"></i></div>
+            </div>
+            <p class="mt-4 text-lg font-semibold text-white">Provision storage</p>
+            <p class="mt-1 text-sm text-slate-500">Create a new bucket instantly</p>
+        </button>
+        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 shadow-lg">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Buckets</p>
+                <div class="rounded-xl bg-emerald-500/10 p-2 text-emerald-400"><i class="fa-solid fa-list"></i></div>
+            </div>
+            <p id="bucketCount" class="mt-4 text-3xl font-semibold text-white">0</p>
+            <p class="mt-1 text-sm text-slate-500">Available containers</p>
+        </div>
+        <button type="button" id="openUploadModal" class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 text-left shadow-lg transition hover:border-emerald-400/40 hover:bg-slate-800/90">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Upload File</p>
+                <div class="rounded-xl bg-violet-500/10 p-2 text-violet-400"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+            </div>
+            <p id="uploadStatus" class="mt-4 text-lg font-semibold text-white">Ready</p>
+            <p class="mt-1 text-sm text-slate-500">Upload files into a bucket</p>
+        </button>
+        <button type="button" id="openDeleteModal" class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 text-left shadow-lg transition hover:border-rose-400/40 hover:bg-slate-800/90">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Delete Bucket</p>
+                <div class="rounded-xl bg-rose-500/10 p-2 text-rose-400"><i class="fa-solid fa-trash"></i></div>
+            </div>
+            <p class="mt-4 text-lg font-semibold text-white">Remove storage</p>
+            <p class="mt-1 text-sm text-slate-500">Choose a bucket from the overlay and delete it</p>
+        </button>
+    </div>
+
+    <div class="rounded-[24px] border border-white/10 bg-slate-900/90 p-6 shadow-2xl">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <h4 class="text-xl font-semibold text-white">Buckets</h4>
+                <p class="text-sm text-slate-400">Collapse and expand buckets to inspect their contents.</p>
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                    <input id="bucketSearch" type="search" placeholder="Search bucket..." class="w-full rounded-full border border-white/10 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition focus:border-cyan-400 sm:w-56">
+                </div>
+                <button type="button" id="refreshBucketsBtn" class="rounded-full border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-slate-300 transition hover:border-cyan-400/40 hover:text-white">
+                    Refresh
+                </button>
+            </div>
+        </div>
+        <div id="bucketAccordion" class="mt-5 space-y-3"></div>
+    </div>
+</div>
+
+<div id="createModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 px-4">
+    <div class="w-full max-w-md rounded-[24px] border border-white/10 bg-slate-900 p-6 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <div>
+                <h4 class="text-xl font-semibold text-white">Create Bucket</h4>
+                <p class="text-sm text-slate-400">Set up a new S3 bucket.</p>
+            </div>
+            <button type="button" class="close-modal rounded-full border border-white/10 bg-slate-950/70 p-2 text-slate-300 transition hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="createBucketForm" class="mt-6 space-y-4">
+            <div>
+                <label class="mb-2 block text-sm text-slate-400">Bucket Name</label>
+                <input id="bucketName" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400" placeholder="my-unique-bucket" required>
+            </div>
+            <div>
+                <label class="mb-2 block text-sm text-slate-400">Region</label>
+                <input id="bucketRegion" value="ap-south-1" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-300 outline-none" readonly>
+            </div>
+            <button type="submit" class="w-full rounded-2xl bg-cyan-500 px-4 py-3 font-semibold text-white transition hover:bg-cyan-400">Create Bucket</button>
+        </form>
+    </div>
+</div>
+
+<div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 px-4">
+    <div class="w-full max-w-md rounded-[24px] border border-white/10 bg-slate-900 p-6 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <div>
+                <h4 class="text-xl font-semibold text-white">Upload File</h4>
+                <p class="text-sm text-slate-400">Select a bucket and upload a file.</p>
+            </div>
+            <button type="button" class="close-modal rounded-full border border-white/10 bg-slate-950/70 p-2 text-slate-300 transition hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="uploadForm" class="mt-6 space-y-4">
+            <div>
+                <label class="mb-2 block text-sm text-slate-400">Bucket</label>
+                <select id="uploadBucket" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"></select>
+            </div>
+            <div>
+                <label class="mb-2 block text-sm text-slate-400">Choose File</label>
+                <input id="fileInput" type="file" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-300">
+            </div>
+            <button type="submit" class="w-full rounded-2xl bg-emerald-500 px-4 py-3 font-semibold text-white transition hover:bg-emerald-400">Upload File</button>
+        </form>
+    </div>
+</div>
+
+<div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 px-4">
+    <div class="w-full max-w-md rounded-[24px] border border-white/10 bg-slate-900 p-6 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <div>
+                <h4 class="text-xl font-semibold text-white">Delete Bucket</h4>
+                <p class="text-sm text-slate-400">Choose a bucket and remove it permanently.</p>
+            </div>
+            <button type="button" class="close-modal rounded-full border border-white/10 bg-slate-950/70 p-2 text-slate-300 transition hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="mt-6 space-y-4">
+            <div>
+                <label class="mb-2 block text-sm text-slate-400">Bucket</label>
+                <select id="deleteBucketSelect" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"></select>
+            </div>
+            <button type="button" id="deleteBucketBtn" class="w-full rounded-2xl bg-rose-500 px-4 py-3 font-semibold text-white transition hover:bg-rose-400">Delete Selected</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const createModal = document.getElementById('createModal');
+    const uploadModal = document.getElementById('uploadModal');
+    const deleteModal = document.getElementById('deleteModal');
+    let allBuckets = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        document.getElementById('openCreateModal').addEventListener('click', () => openModal(createModal));
+        document.getElementById('openUploadModal').addEventListener('click', () => openModal(uploadModal));
+        document.getElementById('openDeleteModal').addEventListener('click', () => openModal(deleteModal));
+        document.getElementById('refreshBucketsBtn').addEventListener('click', loadBuckets);
+        document.getElementById('bucketSearch').addEventListener('input', (event) => renderBucketAccordion(allBuckets, event.target.value));
+        document.getElementById('deleteBucketBtn').addEventListener('click', deleteSelectedBucket);
+        document.querySelectorAll('.close-modal').forEach((button) => {
+            button.addEventListener('click', closeAllModals);
+        });
+        createModal.addEventListener('click', (event) => {
+            if (event.target === createModal) closeAllModals();
+        });
+        uploadModal.addEventListener('click', (event) => {
+            if (event.target === uploadModal) closeAllModals();
+        });
+        deleteModal.addEventListener('click', (event) => {
+            if (event.target === deleteModal) closeAllModals();
+        });
+        document.getElementById('createBucketForm').addEventListener('submit', createBucket);
+        document.getElementById('uploadForm').addEventListener('submit', uploadFile);
+        await loadBuckets();
+    });
+
+    function openModal(modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeAllModals() {
+        [createModal, uploadModal, deleteModal].forEach((modal) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    async function loadBuckets() {
+        try {
+            showLoading(true);
+            const response = await fetch('/api/s3');
+            const result = await response.json();
+            const accordion = document.getElementById('bucketAccordion');
+            const uploadBucket = document.getElementById('uploadBucket');
+            const deleteBucketSelect = document.getElementById('deleteBucketSelect');
+            const bucketCount = document.getElementById('bucketCount');
+            const selectedBucketBadge = document.getElementById('selectedBucketBadge');
+            const uploadStatus = document.getElementById('uploadStatus');
+
+            accordion.innerHTML = '';
+            uploadBucket.innerHTML = '<option value="">Select a bucket</option>';
+            deleteBucketSelect.innerHTML = '<option value="">Select a bucket</option>';
+
+            if (!result.success) {
+                showToast(result.message || 'Unable to load S3 buckets.', 'error');
+                bucketCount.textContent = '0';
+                selectedBucketBadge.textContent = 'No bucket selected';
+                objectCount.textContent = '0';
+                uploadStatus.textContent = 'Ready';
+                allBuckets = [];
+                return;
+            }
+
+            const buckets = result.buckets || [];
+            allBuckets = buckets;
+            bucketCount.textContent = buckets.length;
+            if (!buckets.length) {
+                accordion.innerHTML = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/70 p-4 text-sm text-slate-400">No buckets found yet. Create one to get started.</div>';
+                selectedBucketBadge.textContent = 'No bucket selected';
+                objectCount.textContent = '0';
+                uploadStatus.textContent = 'Ready';
+                return;
+            }
+
+            buckets.forEach((bucket) => {
+                const option = document.createElement('option');
+                option.value = bucket.name;
+                option.textContent = bucket.name;
+                uploadBucket.appendChild(option.cloneNode(true));
+
+                const deleteOption = document.createElement('option');
+                deleteOption.value = bucket.name;
+                deleteOption.textContent = bucket.name;
+                deleteBucketSelect.appendChild(deleteOption.cloneNode(true));
+            });
+
+            renderBucketAccordion(buckets, document.getElementById('bucketSearch').value);
+        } catch (error) {
+            showToast('Unable to load buckets.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function renderBucketAccordion(buckets, searchTerm = '') {
+        const accordion = document.getElementById('bucketAccordion');
+        const searchValue = (searchTerm || '').trim().toLowerCase();
+        const filteredBuckets = buckets.filter((bucket) => bucket.name.toLowerCase().includes(searchValue));
+
+        if (!filteredBuckets.length) {
+            accordion.innerHTML = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/70 p-4 text-sm text-slate-400">No buckets matched your search.</div>';
+            return;
+        }
+
+        accordion.innerHTML = filteredBuckets.map((bucket, index) => `
+            <div class="rounded-2xl border border-white/10 bg-slate-950/80 p-4">
+                <button type="button" class="accordion-toggle flex w-full items-start justify-between gap-3 text-left" data-bucket="${bucket.name}" data-index="${index}">
+                    <div>
+                        <h5 class="font-semibold text-white">${bucket.name}</h5>
+                        <p class="mt-1 text-sm text-slate-400">Created: ${bucket.creation_date}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-300">Expand</span>
+                        <i class="fa-solid fa-chevron-down text-slate-400"></i>
+                    </div>
+                </button>
+                <div id="bucket-panel-${index}" class="mt-3 hidden"></div>
+            </div>`).join('');
+
+        document.querySelectorAll('.accordion-toggle').forEach((button) => {
+            button.addEventListener('click', async () => {
+                const bucket = button.getAttribute('data-bucket');
+                const panel = document.getElementById(`bucket-panel-${button.getAttribute('data-index')}`);
+                const isOpen = !panel.classList.contains('hidden');
+                document.querySelectorAll('[id^="bucket-panel-"]').forEach((item) => item.classList.add('hidden'));
+                if (isOpen) {
+                    panel.classList.add('hidden');
+                    document.getElementById('selectedBucketBadge').textContent = 'No bucket selected';
+                    return;
+                }
+                panel.classList.remove('hidden');
+                await loadBucketObjects(bucket, panel);
+            });
+        });
+    }
+
+    async function deleteSelectedBucket() {
+        const bucketName = document.getElementById('deleteBucketSelect').value;
+        if (!bucketName) {
+            showToast('Please select a bucket to delete.', 'error');
+            return;
+        }
+
+        if (!confirm(`Delete bucket "${bucketName}"?`)) return;
+
+        showLoading(true);
+        try {
+            const response = await fetch(`/api/s3/${bucketName}/delete`, { method: 'POST' });
+            const result = await response.json();
+            showToast(result.message || 'Bucket deleted.', result.success ? 'success' : 'error');
+            if (result.success) {
+                closeAllModals();
+                await loadBuckets();
+            }
+        } catch (error) {
+            showToast('Delete failed.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function loadBucketObjects(bucketName, panel) {
+        const selectedBucketBadge = document.getElementById('selectedBucketBadge');
+        const uploadStatus = document.getElementById('uploadStatus');
+
+        selectedBucketBadge.textContent = bucketName;
+        uploadStatus.textContent = 'Ready';
+        panel.innerHTML = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/70 p-4 text-sm text-slate-400">Loading objects...</div>';
+
+        try {
+            const response = await fetch(`/api/s3/${bucketName}/objects`);
+            const result = await response.json();
+            if (!result.success) {
+                panel.innerHTML = `<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/70 p-4 text-sm text-slate-400">${result.message}</div>`;
+                objectCount.textContent = '0';
+                return;
+            }
+
+            const objects = result.objects || [];
+            if (!objects.length) {
+                panel.innerHTML = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/70 p-4 text-sm text-slate-400">No objects found in this bucket.</div>';
+                return;
+            }
+
+            panel.innerHTML = `
+                <div class="space-y-2">
+                    ${objects.map((obj) => `
+                        <div class="flex items-start justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/80 p-3">
+                            <div class="min-w-0">
+                                <p class="truncate font-medium text-white">${obj.key}</p>
+                                <p class="mt-1 text-xs text-slate-400">${obj.last_modified}</p>
+                            </div>
+                            <div class="flex shrink-0 gap-2">
+                                <button class="rounded-lg bg-cyan-500 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-cyan-400" data-download="${bucketName}|${obj.key}">Download</button>
+                                <button class="rounded-lg bg-rose-500 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-rose-400" data-delete-object="${bucketName}|${obj.key}">Delete</button>
+                            </div>
+                        </div>`).join('')}
+                </div>`;
+
+            panel.querySelectorAll('[data-download]').forEach((button) => {
+                button.addEventListener('click', () => downloadObject(button.getAttribute('data-download')));
+            });
+            panel.querySelectorAll('[data-delete-object]').forEach((button) => {
+                button.addEventListener('click', () => deleteObject(button.getAttribute('data-delete-object')));
+            });
+        } catch (error) {
+            panel.innerHTML = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/70 p-4 text-sm text-slate-400">Unable to load objects.</div>';
+        }
+    }
+
+    async function createBucket(event) {
+        event.preventDefault();
+        const formData = new FormData();
+        formData.append('bucket_name', document.getElementById('bucketName').value);
+        formData.append('region', 'ap-south-1');
+        showLoading(true);
+        try {
+            const response = await fetch('/api/s3/create', { method: 'POST', body: formData });
+            const result = await response.json();
+            showToast(result.message || 'Bucket operation completed.', result.success ? 'success' : 'error');
+            if (result.success) {
+                document.getElementById('createBucketForm').reset();
+                closeAllModals();
+                await loadBuckets();
+            }
+        } catch (error) {
+            showToast('Unable to create bucket.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function uploadFile(event) {
+        event.preventDefault();
+        const bucket = document.getElementById('uploadBucket').value;
+        const file = document.getElementById('fileInput').files[0];
+        if (!bucket || !file) {
+            showToast('Please choose a bucket and a file.', 'error');
+            return;
+        }
+        const formData = new FormData();
+        formData.append('bucket_name', bucket);
+        formData.append('file', file);
+        showLoading(true);
+        try {
+            const response = await fetch('/api/s3/upload', { method: 'POST', body: formData });
+            const result = await response.json();
+            showToast(result.message || 'Upload completed.', result.success ? 'success' : 'error');
+            if (result.success) {
+                closeAllModals();
+                await loadBuckets();
+            }
+        } catch (error) {
+            showToast('File upload failed.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function downloadObject(raw) {
+        const [bucket, key] = raw.split('|');
+        window.open(`/api/s3/${bucket}/${encodeURIComponent(key)}/download`);
+    }
+
+    async function deleteObject(raw) {
+        const [bucket, key] = raw.split('|');
+        if (!confirm('Delete this object?')) return;
+        showLoading(true);
+        try {
+            const response = await fetch(`/api/s3/${bucket}/${encodeURIComponent(key)}/delete`, { method: 'POST' });
+            const result = await response.json();
+            showToast(result.message || 'Object deleted.', result.success ? 'success' : 'error');
+            if (result.success) {
+                const openPanel = document.querySelector('.bucket-panel-open');
+                if (openPanel) {
+                    await loadBucketObjects(bucket, openPanel);
+                }
+            }
+        } catch (error) {
+            showToast('Delete failed.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function deleteBucket(bucketName) {
+        if (!confirm('Delete this bucket?')) return;
+        showLoading(true);
+        try {
+            const response = await fetch(`/api/s3/${bucketName}/delete`, { method: 'POST' });
+            const result = await response.json();
+            showToast(result.message || 'Bucket deleted.', result.success ? 'success' : 'error');
+            if (result.success) await loadBuckets();
+        } catch (error) {
+            showToast('Delete failed.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="space-y-8">
+    <section class="rounded-3xl border border-white/10 bg-slate-900 p-8 shadow-2xl">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-cyan-400">Security Groups</p>
+                <h3 class="mt-2 text-2xl font-semibold">Create and manage inbound access rules</h3>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+        <div class="rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg">
+            <h4 class="text-xl font-semibold">Create Security Group</h4>
+            <form id="createSecurityGroupForm" class="mt-6 space-y-4">
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Security Group Name</label>
+                    <input id="groupName" class="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3" placeholder="web-sg" required>
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Description</label>
+                    <input id="groupDescription" class="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3" placeholder="Allow web traffic" required>
+                </div>
+                <button type="submit" class="rounded-2xl bg-cyan-500 px-4 py-3 font-semibold text-white hover:bg-cyan-400">Create Group</button>
+            </form>
+        </div>
+
+        <div class="rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg">
+            <h4 class="text-xl font-semibold">Security Groups</h4>
+            <div class="mt-4 overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead class="text-left text-slate-400">
+                        <tr>
+                            <th class="pb-3">Name</th>
+                            <th class="pb-3">Group ID</th>
+                            <th class="pb-3">Description</th>
+                            <th class="pb-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="securityGroupTableBody" class="divide-y divide-white/10"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadSecurityGroups();
+        document.getElementById('createSecurityGroupForm').addEventListener('submit', createSecurityGroup);
+    });
+
+    async function loadSecurityGroups() {
+        try {
+            showLoading(true);
+            const response = await fetch('/api/security-groups');
+            const result = await response.json();
+            const tbody = document.getElementById('securityGroupTableBody');
+            tbody.innerHTML = '';
+            if (!result.success) {
+                showToast(result.message || 'Unable to load security groups.', 'error');
+                return;
+            }
+            if (!result.groups?.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-slate-400">No security groups found.</td></tr>';
+                return;
+            }
+            result.groups.forEach((group) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="py-3">${group.name}</td>
+                    <td class="py-3">${group.group_id}</td>
+                    <td class="py-3">${group.description}</td>
+                    <td class="py-3"><button class="rounded-lg bg-rose-500 px-2 py-1 text-xs" data-group-id="${group.group_id}">Delete</button></td>`;
+                tbody.appendChild(row);
+            });
+            document.querySelectorAll('[data-group-id]').forEach((button) => {
+                button.addEventListener('click', () => deleteSecurityGroup(button.getAttribute('data-group-id')));
+            });
+        } catch (error) {
+            showToast('Unable to load security groups.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function createSecurityGroup(event) {
+        event.preventDefault();
+        const payload = {
+            group_name: document.getElementById('groupName').value,
+            description: document.getElementById('groupDescription').value,
+        };
+        showLoading(true);
+        try {
+            const response = await fetch('/api/security-groups/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const result = await response.json();
+            showToast(result.message || 'Security group operation completed.', result.success ? 'success' : 'error');
+            if (result.success) {
+                document.getElementById('createSecurityGroupForm').reset();
+                await loadSecurityGroups();
+            }
+        } catch (error) {
+            showToast('Unable to create security group.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function deleteSecurityGroup(groupId) {
+        if (!confirm('Delete this security group?')) return;
+        showLoading(true);
+        try {
+            const response = await fetch(`/api/security-groups/${groupId}/delete`, { method: 'POST' });
+            const result = await response.json();
+            showToast(result.message || 'Security group deleted.', result.success ? 'success' : 'error');
+            if (result.success) await loadSecurityGroups();
+        } catch (error) {
+            showToast('Delete failed.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+</script>
+{% endblock %}

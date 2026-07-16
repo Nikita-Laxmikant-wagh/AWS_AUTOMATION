@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Infrastructure Provisioning Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .glass-card { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(16px); }
+        .sidebar-gradient { background: linear-gradient(135deg, #0f172a 0%, #111827 50%, #1e3a8a 100%); }
+    </style>
+</head>
+<body class="h-full bg-slate-950 text-slate-100">
+    <div class="min-h-screen flex">
+        <aside class="hidden lg:flex w-72 flex-col sidebar-gradient p-6 shadow-2xl">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 flex items-center justify-center text-cyan-400"><i class="fa-brands fa-aws text-2xl"></i></div>
+                <div>
+                    <h1 class="text-xl font-semibold">AWS Tool</h1>
+                    <p class="text-sm text-slate-400">Provisioning Console</p>
+                </div>
+            </div>
+            <nav class="space-y-2">
+                <a href="/" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"> <i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+                <a href="/ec2" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"> <i class="fa-solid fa-server"></i> EC2 Management</a>
+                <a href="/s3" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"> <i class="fa-solid fa-box"></i> S3 Management</a>
+                <a href="/security-groups" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-white/10 transition"> <i class="fa-solid fa-shield-halved"></i> Security Groups</a>
+            </nav>
+            <div class="mt-auto glass-card rounded-2xl p-4 border border-white/10">
+                <p class="text-sm text-slate-400">Status</p>
+                <p class="text-lg font-semibold">Connected to AWS</p>
+                <p class="text-sm text-emerald-400 mt-2">Ready for provisioning tasks</p>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col">
+            <header class="border-b border-white/10 bg-slate-900/80 backdrop-blur">
+                <div class="flex items-center justify-between px-6 py-4">
+                    <div>
+                        <h2 class="text-xl font-semibold">AWS Infrastructure Provisioning Tool</h2>
+                        <p class="text-sm text-slate-400">Cloud operations with a modern interface</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="hidden md:flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm text-slate-300"><i class="fa-solid fa-circle text-emerald-400"></i> Live AWS Session</div>
+                        <button class="rounded-full bg-cyan-500 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-400">Deploy</button>
+                    </div>
+                </div>
+            </header>
+            <main class="flex-1 p-6 lg:p-8">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed right-4 bottom-4 hidden z-50 rounded-xl border border-white/10 bg-slate-900 px-4 py-3 shadow-2xl"></div>
+    <div id="loadingOverlay" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/70">
+        <div class="rounded-2xl bg-slate-900/90 p-6 text-center shadow-2xl">
+            <div class="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-4 border-cyan-500 border-t-transparent"></div>
+            <p class="text-sm text-slate-300">Processing your request...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

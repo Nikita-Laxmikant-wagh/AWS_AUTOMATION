@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="space-y-8">
+    <section class="rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950 p-8 shadow-2xl">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+                <p class="text-sm uppercase tracking-[0.3em] text-cyan-400">Cloud Operations Center</p>
+                <h3 class="mt-2 text-3xl font-semibold">Manage your AWS infrastructure from one dashboard.</h3>
+                <p class="mt-3 max-w-2xl text-slate-400">Provision EC2 instances, organize S3 storage, and manage security groups with a professional control plane.</p>
+            </div>
+            <div class="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-200">
+                <i class="fa-solid fa-bolt mr-2"></i>Fast, secure, and modern.
+            </div>
+        </div>
+    </section>
+
+    <section class="grid gap-6 md:grid-cols-3">
+        <a href="/ec2" class="group rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg transition hover:-translate-y-1 hover:border-cyan-500/40">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-400"><i class="fa-solid fa-server text-xl"></i></div>
+            <h4 class="text-xl font-semibold">EC2 Management</h4>
+            <p class="mt-2 text-sm text-slate-400">Create, start, stop, and terminate instances.</p>
+        </a>
+        <a href="/s3" class="group rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg transition hover:-translate-y-1 hover:border-cyan-500/40">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400"><i class="fa-solid fa-box text-xl"></i></div>
+            <h4 class="text-xl font-semibold">S3 Management</h4>
+            <p class="mt-2 text-sm text-slate-400">Create buckets, upload files, and manage objects.</p>
+        </a>
+        <a href="/security-groups" class="group rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg transition hover:-translate-y-1 hover:border-cyan-500/40">
+            <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-400"><i class="fa-solid fa-shield-halved text-xl"></i></div>
+            <h4 class="text-xl font-semibold">Security Group Management</h4>
+            <p class="mt-2 text-sm text-slate-400">Create and control network access rules.</p>
+        </a>
+    </section>
+
+    <section class="grid gap-6 lg:grid-cols-5">
+        <div class="rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg">
+            <p class="text-sm text-slate-400">Total EC2 Instances</p>
+            <p id="totalEc2" class="mt-3 text-3xl font-semibold">--</p>
+        </div>
+        <div class="rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg">
+            <p class="text-sm text-slate-400">Running Instances</p>
+            <p id="runningInstances" class="mt-3 text-3xl font-semibold">--</p>
+        </div>
+        <div class="rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg">
+            <p class="text-sm text-slate-400">Stopped Instances</p>
+            <p id="stoppedInstances" class="mt-3 text-3xl font-semibold">--</p>
+        </div>
+        <div class="rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg">
+            <p class="text-sm text-slate-400">Total Buckets</p>
+            <p id="totalBuckets" class="mt-3 text-3xl font-semibold">--</p>
+        </div>
+        <div class="rounded-3xl border border-white/10 bg-slate-900 p-6 shadow-lg">
+            <p class="text-sm text-slate-400">Total Security Groups</p>
+            <p id="totalSecurityGroups" class="mt-3 text-3xl font-semibold">--</p>
+        </div>
+    </section>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadDashboardStats();
+    });
+
+    async function loadDashboardStats() {
+        try {
+            const response = await fetch('/api/dashboard');
+            const result = await response.json();
+            if (!result.success) {
+                showToast(result.message || 'Unable to fetch AWS dashboard data.', 'error');
+                return;
+            }
+            const data = result.data;
+            document.getElementById('totalEc2').textContent = data.total_ec2;
+            document.getElementById('runningInstances').textContent = data.running_instances;
+            document.getElementById('stoppedInstances').textContent = data.stopped_instances;
+            document.getElementById('totalBuckets').textContent = data.total_buckets;
+            document.getElementById('totalSecurityGroups').textContent = data.total_security_groups;
+        } catch (error) {
+            showToast('Unable to load AWS dashboard statistics.', 'error');
+        }
+    }
+</script>
+{% endblock %}

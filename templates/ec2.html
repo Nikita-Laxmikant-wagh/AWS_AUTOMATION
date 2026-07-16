@@ -1,0 +1,443 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="space-y-6">
+    <section class="overflow-hidden rounded-[28px] border border-cyan-500/20 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/70 p-8 shadow-[0_25px_80px_-25px_rgba(34,211,238,0.4)]">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1 text-sm font-medium text-cyan-300">
+                    <i class="fa-solid fa-server"></i>
+                    EC2 Control Center
+                </div>
+                <h3 class="mt-4 text-3xl font-semibold tracking-tight text-white">Launch and manage EC2 instances from a streamlined workspace</h3>
+                <p class="mt-3 text-sm leading-6 text-slate-400">Search existing instances, inspect their details, and launch new ones from a cleaner console that feels closer to the S3 experience.</p>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-4 backdrop-blur">
+                <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Live status</p>
+                <p id="selectedInstanceBadge" class="mt-1 text-lg font-semibold text-cyan-300">No instance selected</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid gap-4 lg:grid-cols-4">
+        <button type="button" id="openCreateModal" class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 text-left shadow-lg transition hover:border-cyan-400/40 hover:bg-slate-800/90">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Launch Instance</p>
+                <div class="rounded-xl bg-cyan-500/10 p-2 text-cyan-400"><i class="fa-solid fa-circle-plus"></i></div>
+            </div>
+            <p class="mt-4 text-lg font-semibold text-white">Create a new EC2</p>
+            <p class="mt-1 text-sm text-slate-500">Provision a fresh instance in seconds</p>
+        </button>
+        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 shadow-lg">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Instances</p>
+                <div class="rounded-xl bg-emerald-500/10 p-2 text-emerald-400"><i class="fa-solid fa-list"></i></div>
+            </div>
+            <p id="instanceCount" class="mt-4 text-3xl font-semibold text-white">0</p>
+            <p class="mt-1 text-sm text-slate-500">Total EC2 resources</p>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 shadow-lg">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Running</p>
+                <div class="rounded-xl bg-violet-500/10 p-2 text-violet-400"><i class="fa-solid fa-play"></i></div>
+            </div>
+            <p id="runningCount" class="mt-4 text-3xl font-semibold text-white">0</p>
+            <p class="mt-1 text-sm text-slate-500">Active instances</p>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-5 shadow-lg">
+            <div class="flex items-center justify-between">
+                <p class="text-sm text-slate-400">Key Pairs</p>
+                <div class="rounded-xl bg-amber-500/10 p-2 text-amber-400"><i class="fa-solid fa-key"></i></div>
+            </div>
+            <p id="keyPairCount" class="mt-4 text-3xl font-semibold text-white">0</p>
+            <p class="mt-1 text-sm text-slate-500">Available launch keys</p>
+        </div>
+    </div>
+
+    <div class="rounded-[24px] border border-white/10 bg-slate-900/90 p-6 shadow-2xl">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+                <h4 class="text-xl font-semibold text-white">Instances</h4>
+                <p class="text-sm text-slate-400">Expand each instance to review state, networking, and control actions.</p>
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                    <input id="instanceSearch" type="search" placeholder="Search instances..." class="w-full rounded-full border border-white/10 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-slate-200 outline-none transition focus:border-cyan-400 sm:w-64">
+                </div>
+                <button type="button" id="refreshInstancesBtn" class="rounded-full border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-slate-300 transition hover:border-cyan-400/40 hover:text-white">
+                    Refresh
+                </button>
+            </div>
+        </div>
+        <div id="instanceAccordion" class="mt-5 space-y-3"></div>
+    </div>
+</div>
+
+<div id="createModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 px-4">
+    <div class="w-full max-w-2xl rounded-[24px] border border-white/10 bg-slate-900 p-6 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <div>
+                <h4 class="text-xl font-semibold text-white">Launch Instance</h4>
+                <p class="text-sm text-slate-400">Create a new EC2 instance with a security group and key pair.</p>
+            </div>
+            <button type="button" class="close-modal rounded-full border border-white/10 bg-slate-950/70 p-2 text-slate-300 transition hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="createInstanceForm" class="mt-6 space-y-4">
+            <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Instance Name</label>
+                    <input id="instanceName" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400" placeholder="Web Server" required>
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Instance Type</label>
+                    <select id="instanceType" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none">
+                        <option value="t2.micro">t2.micro</option>
+                        <option value="t2.small">t2.small</option>
+                        <option value="t3.micro">t3.micro</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Key Pair</label>
+                    <select id="instanceKeyPair" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"></select>
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Create New Key Pair</label>
+                    <div class="flex gap-2">
+                        <input id="newKeyPairName" class="flex-1 rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400" placeholder="my-key-pair">
+                        <button type="button" id="createKeyPairBtn" class="rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-400">Create</button>
+                    </div>
+                </div>
+            </div>
+            <div class="grid gap-4 md:grid-cols-2">
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Security Group</label>
+                    <select id="securityGroup" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"></select>
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm text-slate-400">Select OS / AMI</label>
+                    <select id="osType" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none">
+                        <option value="linux">Linux</option>
+                        <option value="ubuntu">Ubuntu</option>
+                        <option value="windows">Windows</option>
+                        <option value="macos">macOS</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="mb-2 block text-sm text-slate-400">AMI ID</label>
+                <input id="amiId" class="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400" value="ami-0b910d1016287a5e7" placeholder="ami-..." required>
+            </div>
+            <button type="submit" class="w-full rounded-2xl bg-cyan-500 px-4 py-3 font-semibold text-white transition hover:bg-cyan-400">Launch Instance</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const createModal = document.getElementById('createModal');
+    let allInstances = [];
+    let allSecurityGroups = [];
+    let allKeyPairs = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        document.getElementById('openCreateModal').addEventListener('click', () => openModal(createModal));
+        document.getElementById('refreshInstancesBtn').addEventListener('click', loadPageData);
+        document.getElementById('instanceSearch').addEventListener('input', (event) => renderInstanceAccordion(allInstances, event.target.value));
+        document.getElementById('createInstanceForm').addEventListener('submit', createInstance);
+        document.getElementById('createKeyPairBtn').addEventListener('click', createKeyPair);
+        document.getElementById('osType').addEventListener('change', updateAmiForSelectedOs);
+        document.querySelectorAll('.close-modal').forEach((button) => {
+            button.addEventListener('click', closeAllModals);
+        });
+        createModal.addEventListener('click', (event) => {
+            if (event.target === createModal) closeAllModals();
+        });
+        updateAmiForSelectedOs();
+        await loadPageData();
+    });
+
+    function openModal(modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+    }
+
+    function closeAllModals() {
+        createModal.classList.add('hidden');
+        createModal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    async function loadPageData() {
+        await Promise.all([loadSecurityGroups(), loadKeyPairs(), loadInstances()]);
+    }
+
+    async function loadSecurityGroups() {
+        try {
+            const response = await fetch('/api/ec2/security-groups');
+            const result = await response.json();
+            const select = document.getElementById('securityGroup');
+            select.innerHTML = '';
+            allSecurityGroups = result.security_groups || [];
+            if (allSecurityGroups.length) {
+                allSecurityGroups.forEach((group) => {
+                    const option = document.createElement('option');
+                    option.value = group.GroupId;
+                    option.textContent = `${group.GroupName} (${group.GroupId})`;
+                    select.appendChild(option);
+                });
+                select.value = allSecurityGroups[0].GroupId;
+            } else {
+                select.innerHTML = '<option value="">No security groups found</option>';
+                select.value = '';
+            }
+        } catch (error) {
+            showToast('Unable to load security groups.', 'error');
+        }
+    }
+
+    async function loadKeyPairs() {
+        try {
+            const response = await fetch('/api/ec2/key-pairs');
+            const result = await response.json();
+            const select = document.getElementById('instanceKeyPair');
+            select.innerHTML = '';
+            allKeyPairs = result.key_pairs || [];
+            if (allKeyPairs.length) {
+                allKeyPairs.forEach((keyPair) => {
+                    const option = document.createElement('option');
+                    option.value = keyPair;
+                    option.textContent = keyPair;
+                    select.appendChild(option);
+                });
+                select.value = allKeyPairs[0];
+            } else {
+                select.innerHTML = '<option value="">No key pairs found</option>';
+                select.value = '';
+            }
+        } catch (error) {
+            showToast('Unable to load key pairs.', 'error');
+        }
+    }
+
+    async function loadInstances() {
+        try {
+            showLoading(true);
+            const response = await fetch('/api/ec2');
+            const result = await response.json();
+            if (!result.success) {
+                showToast(result.message || 'Unable to load instances.', 'error');
+                return;
+            }
+            allInstances = result.instances || [];
+            updateSummary(allInstances);
+            renderInstanceAccordion(allInstances, document.getElementById('instanceSearch').value);
+        } catch (error) {
+            showToast('Unable to load EC2 instances.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function updateSummary(instances) {
+        const instanceCount = document.getElementById('instanceCount');
+        const runningCount = document.getElementById('runningCount');
+        const keyPairCount = document.getElementById('keyPairCount');
+        const selectedInstanceBadge = document.getElementById('selectedInstanceBadge');
+
+        instanceCount.textContent = instances.length;
+        runningCount.textContent = instances.filter((instance) => instance.state === 'running').length;
+        keyPairCount.textContent = allKeyPairs.length;
+        if (!selectedInstanceBadge.dataset.initialized && instances.length) {
+            selectedInstanceBadge.textContent = instances[0].name;
+            selectedInstanceBadge.dataset.initialized = 'true';
+        }
+    }
+
+    function renderInstanceAccordion(instances, searchTerm = '') {
+        const accordion = document.getElementById('instanceAccordion');
+        const searchValue = (searchTerm || '').trim().toLowerCase();
+        const filteredInstances = instances.filter((instance) => {
+            const haystack = [instance.name, instance.id, instance.key_name, instance.public_ip, ...(instance.security_groups || [])].join(' ').toLowerCase();
+            return haystack.includes(searchValue);
+        });
+
+        if (!filteredInstances.length) {
+            accordion.innerHTML = '<div class="rounded-2xl border border-dashed border-white/10 bg-slate-950/70 p-4 text-sm text-slate-400">No instances matched your search.</div>';
+            return;
+        }
+
+        accordion.innerHTML = filteredInstances.map((instance) => {
+            const stateClass = instance.state === 'running' ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-300' : instance.state === 'stopped' ? 'border-amber-400/20 bg-amber-500/10 text-amber-300' : 'border-slate-400/20 bg-slate-500/10 text-slate-300';
+            return `
+                <div class="rounded-2xl border border-white/10 bg-slate-950/80 p-4">
+                    <button type="button" class="accordion-toggle flex w-full items-start justify-between gap-3 text-left" data-instance-id="${instance.id}">
+                        <div class="flex items-start gap-3">
+                            <div class="rounded-2xl bg-cyan-500/10 p-2 text-cyan-400"><i class="fa-solid fa-server"></i></div>
+                            <div>
+                                <h5 class="font-semibold text-white">${instance.name}</h5>
+                                <p class="mt-1 text-sm text-slate-400">${instance.id} • ${instance.public_ip}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-full border px-2.5 py-1 text-[11px] font-medium ${stateClass}">${instance.state}</span>
+                            <i class="fa-solid fa-chevron-down text-slate-400"></i>
+                        </div>
+                    </button>
+                    <div id="instance-panel-${instance.id}" class="mt-3 hidden">
+                        <div class="rounded-2xl border border-white/10 bg-slate-900/80 p-4">
+                            <div class="grid gap-4 md:grid-cols-2">
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Key Pair</p>
+                                    <p class="mt-2 text-sm text-white">${instance.key_name}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Security Group</p>
+                                    <p class="mt-2 text-sm text-white">${(instance.security_groups || ['N/A']).join(', ')}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Launch Time</p>
+                                    <p class="mt-2 text-sm text-white">${instance.launch_time}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.3em] text-slate-500">Public DNS</p>
+                                    <p class="mt-2 text-sm text-white">${instance.public_key}</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                <button type="button" class="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-medium text-white transition hover:bg-emerald-400" data-instance-action="start" data-instance-id="${instance.id}">Start</button>
+                                <button type="button" class="rounded-lg bg-amber-500 px-3 py-2 text-xs font-medium text-white transition hover:bg-amber-400" data-instance-action="stop" data-instance-id="${instance.id}">Stop</button>
+                                <button type="button" class="rounded-lg bg-rose-500 px-3 py-2 text-xs font-medium text-white transition hover:bg-rose-400" data-instance-action="terminate" data-instance-id="${instance.id}">Terminate</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }).join('');
+
+        document.querySelectorAll('.accordion-toggle').forEach((button) => {
+            button.addEventListener('click', () => {
+                const instanceId = button.getAttribute('data-instance-id');
+                const panel = document.getElementById(`instance-panel-${instanceId}`);
+                const isOpen = !panel.classList.contains('hidden');
+                document.querySelectorAll('[id^="instance-panel-"]').forEach((item) => item.classList.add('hidden'));
+                if (isOpen) {
+                    panel.classList.add('hidden');
+                    document.getElementById('selectedInstanceBadge').textContent = 'No instance selected';
+                    return;
+                }
+                panel.classList.remove('hidden');
+                const selectedInstance = allInstances.find((instance) => instance.id === instanceId);
+                document.getElementById('selectedInstanceBadge').textContent = selectedInstance ? selectedInstance.name : 'No instance selected';
+            });
+        });
+
+        document.querySelectorAll('[data-instance-action]').forEach((button) => {
+            button.addEventListener('click', async (event) => {
+                event.stopPropagation();
+                const action = button.getAttribute('data-instance-action');
+                const instanceId = button.getAttribute('data-instance-id');
+                const confirmed = confirm(`Are you sure you want to ${action} this instance?`);
+                if (!confirmed) return;
+                showLoading(true);
+                try {
+                    const response = await fetch(`/api/ec2/${instanceId}/${action}`, { method: 'POST' });
+                    const result = await response.json();
+                    showToast(result.message || 'Action completed.', result.success ? 'success' : 'error');
+                    if (result.success) {
+                        await loadPageData();
+                    }
+                } catch (error) {
+                    showToast('Request failed.', 'error');
+                } finally {
+                    showLoading(false);
+                }
+            });
+        });
+    }
+
+    function updateAmiForSelectedOs() {
+        const osType = document.getElementById('osType').value;
+        const amiMap = {
+            ubuntu: 'ami-01a00762f46d584a1',
+            linux: 'ami-0b910d1016287a5e7',
+            windows: 'ami-05fdee25803e36cbc',
+            macos: 'ami-094006acf6bc32629',
+        };
+        document.getElementById('amiId').value = amiMap[osType] || '';
+    }
+
+    async function createKeyPair() {
+        const keyName = document.getElementById('newKeyPairName').value.trim();
+        if (!keyName) {
+            showToast('Please enter a key pair name.', 'error');
+            return;
+        }
+        showLoading(true);
+        try {
+            const response = await fetch('/api/ec2/key-pairs/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key_name: keyName }),
+            });
+            const result = await response.json();
+            showToast(result.message || 'Key pair operation completed.', result.success ? 'success' : 'error');
+            if (result.success) {
+                document.getElementById('newKeyPairName').value = '';
+                await loadKeyPairs();
+            }
+        } catch (error) {
+            showToast('Unable to create key pair.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function createInstance(event) {
+        event.preventDefault();
+        const keyName = document.getElementById('instanceKeyPair').value;
+        const securityGroupId = document.getElementById('securityGroup').value;
+
+        if (!keyName) {
+            showToast('Please select or create a key pair before launching the instance.', 'error');
+            return;
+        }
+
+        if (!securityGroupId) {
+            showToast('Please select a valid security group before launching the instance.', 'error');
+            return;
+        }
+
+        const payload = {
+            instance_name: document.getElementById('instanceName').value,
+            key_name: keyName,
+            security_group_id: securityGroupId,
+            ami_id: document.getElementById('amiId').value,
+            instance_type: document.getElementById('instanceType').value,
+            os_type: document.getElementById('osType').value,
+        };
+        showLoading(true);
+        try {
+            const response = await fetch('/api/ec2/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const result = await response.json();
+            showToast(result.message || 'EC2 instance operation completed.', result.success ? 'success' : 'error');
+            if (result.success) {
+                document.getElementById('createInstanceForm').reset();
+                updateAmiForSelectedOs();
+                closeAllModals();
+                await loadPageData();
+            }
+        } catch (error) {
+            showToast('Unable to create EC2 instance.', 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+</script>
+{% endblock %}
